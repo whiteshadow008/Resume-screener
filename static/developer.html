@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Admin | TalentAI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --accent-color: #f59e0b; /* Amber for Developer */
+            --secondary-accent: #d97706;
+        }
+
+        [data-theme="dark"] {
+            --accent-color: #fbbf24;
+            --secondary-accent: #f59e0b;
+        }
+
+        .action-btn.delete { color: #ef4444; font-weight: 600; cursor: pointer; background: none; border: none; padding: 4px 8px; border-radius: 4px; }
+        .action-btn.edit { color: var(--accent-color); font-weight: 600; cursor: pointer; background: none; border: none; padding: 4px 8px; border-radius: 4px; }
+        .action-btn:hover { background: var(--hover-bg); }
+        .action-btn.delete { color: #ff4757; }
+        .action-btn.edit { color: #00e5ff; }
+        .log-entry {
+            background: rgba(255,255,255,0.03);
+            border-left: 3px solid var(--dev-accent);
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            border-radius: 4px;
+        }
+        .log-entry small { opacity: 0.6; }
+        .diff-view {
+            font-family: monospace;
+            font-size: 0.8rem;
+            background: rgba(0,0,0,0.3);
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.5rem;
+        }
+        .tab-btn.active { border-bottom: 2px solid var(--dev-accent); color: var(--dev-accent); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside>
+            <div class="logo" style="color: var(--accent-color);">
+                <i data-lucide="terminal"></i>
+                <span>TalentAI Dev</span>
+            </div>
+            <nav>
+                <ul>
+                    <li onclick="showTab('students')" id="tab-students" class="active">
+                        <i data-lucide="database"></i> Student Records
+                    </li>
+                    <li onclick="showTab('resumes')" id="tab-resumes">
+                        <i data-lucide="file-text"></i> Raw Resumes
+                    </li>
+                    <li onclick="showTab('logs')" id="tab-logs">
+                        <i data-lucide="history"></i> Audit Logs
+                    </li>
+                    <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border-color); opacity: 0.5;">
+                    <li>
+                        <a href="/" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 12px; width: 100%;">
+                            <i data-lucide="arrow-left"></i> System Portal
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div style="margin-top: auto; padding: 1rem; background: var(--hover-bg); border-radius: 12px; font-size: 0.8rem; color: var(--text-secondary);">
+                <p>Status: <span style="color: var(--accent-color); font-weight: 600;">Authorized Dev</span></p>
+            </div>
+        </aside>
+
+        <main>
+            <header>
+                <div class="section-title">
+                    <h1>System Maintenance</h1>
+                    <p>Direct database access and system-wide overrides.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                        <i data-lucide="sun" id="theme-icon-light"></i>
+                        <i data-lucide="moon" id="theme-icon-dark" style="display: none;"></i>
+                    </button>
+                    <button id="reset-db-btn" onclick="openResetModal()" class="btn" style="background:#ef4444; gap: 8px;">
+                        <i data-lucide="alert-triangle"></i> Reset Database
+                    </button>
+                </div>
+            </header>
+
+                <div class="glass-section">
+                    <div class="section-header">
+                        <h2>Database Records</h2>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn" style="background:#ff4757; font-size:0.75rem; padding:5px 10px; display:none;" id="bulk-delete-btn" onclick="openBulkDeleteModal('students')">Delete Selected</button>
+                            <input type="text" id="student-search" placeholder="Search by name/email..." oninput="fetchStudents()">
+                        </div>
+                    </div>
+                    <table id="students-table">
+                        <thead>
+                            <tr>
+                                <th style="width:30px;"><input type="checkbox" id="check-all-students" onclick="toggleAll('students')"></th>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Branch/Batch</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="resumes-section" class="animate-fade" style="display:none;">
+                <div class="glass-section">
+                    <div class="section-header">
+                        <h2>Raw Resume Ingests</h2>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn" style="background:#ff4757; font-size:0.75rem; padding:5px 10px; display:none;" id="bulk-delete-resumes-btn" onclick="openBulkDeleteModal('resumes')">Delete Selected</button>
+                            <p style="color:var(--text-secondary); font-size:0.85rem;">View records currently in the ingestion pipeline.</p>
+                        </div>
+                    </div>
+                    <table id="resumes-table">
+                        <thead>
+                            <tr>
+                                <th style="width:30px;"><input type="checkbox" id="check-all-resumes" onclick="toggleAll('resumes')"></th>
+                                <th>ID</th>
+                                <th>File Name</th>
+                                <th>Status</th>
+                                <th>Uploaded At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="logs-section" class="animate-fade" style="display:none;">
+                <div class="glass-section">
+                    <h2>Developer Activity Audit</h2>
+                    <p style="color:var(--text-secondary); margin-bottom:1.5rem;">Total accountability for all manual database overrides.</p>
+                    <div id="logs-list"></div>
+                </div>
+            </section>
+
+            <!-- Delete Reason Modal -->
+            <div id="delete-modal" class="modal" style="display:none;">
+                <div class="modal-content glass-section" style="max-width: 500px;">
+                    <h2>Confirm Deletion</h2>
+                    <p>You are about to delete <b id="delete-target-name"></b> (ID: <span id="delete-target-id"></span>).</p>
+                    <p style="color: #ff4757; font-size: 0.9rem;">This action is permanent and will be logged.</p>
+                    <label>Reason for Deletion (Mandatory)</label>
+                    <textarea id="delete-reason" placeholder="e.g., Duplicate record, GDPR request, Incorrect ingestion..." style="height:100px; margin: 10px 0;"></textarea>
+                    <div style="display:flex; gap:1rem; margin-top:1rem;">
+                        <button onclick="confirmDelete()" style="background:#ff4757; flex:1;">Delete Permanently</button>
+                        <button onclick="closeModals()" style="background:rgba(255,255,255,0.1); flex:1;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Modal -->
+            <div id="edit-modal" class="modal" style="display:none;">
+                <!-- ... (existing edit modal content) ... -->
+                <div class="modal-content glass-section" style="max-width: 700px;">
+                    <h2>Edit Student Record</h2>
+                    <input type="hidden" id="edit-id">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top:1rem;">
+                        <div>
+                            <label>Full Name</label>
+                            <input type="text" id="edit-name">
+                        </div>
+                        <div>
+                            <label>Email</label>
+                            <input type="email" id="edit-email">
+                        </div>
+                        <div>
+                            <label>Phone</label>
+                            <input type="text" id="edit-phone">
+                        </div>
+                        <div>
+                            <label>Branch</label>
+                            <input type="text" id="edit-branch">
+                        </div>
+                        <div>
+                            <label>Batch Year</label>
+                            <input type="number" id="edit-batch">
+                        </div>
+                        <div>
+                            <label>CGPA</label>
+                            <input type="number" step="0.01" id="edit-cgpa">
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <label>Education Summary</label>
+                        <input type="text" id="edit-edu">
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <label>Action Justification (Mandatory)</label>
+                        <textarea id="edit-reason" placeholder="Why are you modifying this record?" style="height:60px;"></textarea>
+                    </div>
+                    <div style="display:flex; gap:1rem; margin-top:2rem;">
+                        <button onclick="confirmEdit()" style="background:var(--dev-accent); flex:1; color:black; font-weight:800;">Save Changes</button>
+                        <button onclick="closeModals()" style="background:rgba(255,255,255,0.1); flex:1;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Delete Modal -->
+            <div id="bulk-modal" class="modal" style="display:none;">
+                <div class="modal-content glass-section" style="max-width: 500px;">
+                    <h2 id="bulk-title">Bulk Delete</h2>
+                    <p id="bulk-message"></p>
+                    <input type="hidden" id="bulk-type">
+                    <label>Reason for Bulk Action (Mandatory)</label>
+                    <textarea id="bulk-reason" placeholder="Explain why these records are being purged..." style="height:100px; margin: 10px 0;"></textarea>
+                    <div style="display:flex; gap:1rem; margin-top:1rem;">
+                        <button onclick="confirmBulkDelete()" style="background:#ff4757; flex:1;">Confirm Bulk Delete</button>
+                        <button onclick="closeModals()" style="background:rgba(255,255,255,0.1); flex:1;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reset Modal -->
+            <div id="reset-modal" class="modal" style="display:none;">
+                <div class="modal-content glass-section" style="max-width: 500px; border: 2px solid #ff4757;">
+                    <h2 style="color:#ff4757;">⚠️ TOTAL SYSTEM RESET</h2>
+                    <p>This will wipe <b>ALL records</b> (Student, Resumes, Logs, Projects, Internships, AI Vectors) and <b>delete all physical resume files</b> from the server.</p>
+                    <p style="font-weight:700;">Only user accounts will be preserved.</p>
+                    <label>Emergency Authorization Reason</label>
+                    <textarea id="reset-reason" placeholder="Why are you resetting the entire system?" style="height:100px; margin: 10px 0;"></textarea>
+                    <div style="display:flex; gap:1rem; margin-top:1rem;">
+                        <button onclick="confirmReset()" style="background:#ff4757; flex:1; font-weight:700;">CLEAR EVERYTHING</button>
+                        <button onclick="closeModals()" style="background:rgba(255,255,255,0.1); flex:1;">ABORT</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Theme Toggle Logic
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcons(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+        }
+
+        function updateThemeIcons(theme) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+            if (theme === 'dark') {
+                lightIcon.style.display = 'none';
+                darkIcon.style.display = 'block';
+            } else {
+                lightIcon.style.display = 'block';
+                darkIcon.style.display = 'none';
+            }
+        }
+
+        initTheme();
+
+        const API_BASE = window.location.origin;
+        let auth_token = localStorage.getItem('access_token');
+
+        async function api(path, method='GET', body=null) {
+            const headers = { 'Authorization': `Bearer ${auth_token}` };
+            if (!(body instanceof FormData)) {
+                headers['Content-Type'] = 'application/json';
+                if (body) body = JSON.stringify(body);
+            }
+            const res = await fetch(`${API_BASE}${path}`, { method, headers, body });
+            if (res.status === 401 || res.status === 403) {
+                alert("Unauthorized. Redirecting to login...");
+                window.location.href = '/login';
+                return null;
+            }
+            return res.json();
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('section').forEach(s => s.style.display = 'none');
+            document.querySelectorAll('nav li').forEach(l => l.classList.remove('active'));
+            document.getElementById(`${tab}-section`).style.display = 'block';
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            if (tab === 'students') fetchStudents();
+            if (tab === 'resumes') fetchResumes();
+            if (tab === 'logs') fetchLogs();
+        }
+
+        async function fetchStudents() {
+            const search = document.getElementById('student-search').value;
+            const students = await api('/students');
+            if (!students) return;
+            
+            const tbody = document.querySelector('#students-table tbody');
+            tbody.innerHTML = '';
+            
+            const filtered = students.filter(s => 
+                !search || s.name.toLowerCase().includes(search.toLowerCase()) || (s.email && s.email.toLowerCase().includes(search.toLowerCase()))
+            );
+
+            filtered.forEach(s => {
+                tbody.innerHTML += `<tr>
+                    <td><input type="checkbox" class="student-check" value="${s.id}" onclick="updateBulkBtn('students')"></td>
+                    <td>${s.id}</td>
+                    <td><b>${s.name}</b></td>
+                    <td>${s.email || '-'}</td>
+                    <td>${s.branch || '-'} / ${s.batch_year || '-'}</td>
+                    <td>
+                        <button class="action-btn edit" onclick='openEditModal(${JSON.stringify(s).replace(/'/g, "&apos;")})'>Edit</button>
+                        <button class="action-btn delete" onclick="openDeleteModal(${s.id}, '${s.name.replace(/'/g, "\\'")}', 'student')">Delete</button>
+                    </td>
+                </tr>`;
+            });
+            document.getElementById('check-all-students').checked = false;
+            updateBulkBtn('students');
+        }
+
+        async function fetchResumes() {
+            const resumes = await api('/developer/resumes');
+            if (!resumes) return;
+            
+            const tbody = document.querySelector('#resumes-table tbody');
+            tbody.innerHTML = resumes.map(r => `
+                <tr style="${r.status === 'failed' ? 'background:rgba(255,71,87,0.05)' : ''}">
+                    <td><input type="checkbox" class="resume-check" value="${r.id}" onclick="updateBulkBtn('resumes')"></td>
+                    <td>${r.id}</td>
+                    <td>
+                        <b>${r.file_name}</b><br/>
+                        <small style="color:#888;">${r.student_id}</small>
+                    </td>
+                    <td>
+                        <span class="status-badge" style="background:${r.status === 'completed' ? '#00e5ff' : (r.status === 'failed' ? '#ff4757' : '#ffaa00')}; color:black; padding:2px 6px; border-radius:4px; font-size:0.7rem; font-weight:700;">${r.status.toUpperCase()}</span>
+                        ${r.error ? `<br/><small style="color:#ff4757; font-size:0.7rem;">${r.error}</small>` : ''}
+                    </td>
+                    <td><small>${new Date(r.timestamp).toLocaleString()}</small></td>
+                    <td>
+                        <button class="action-btn delete" onclick="openDeleteModal(${r.id}, '${r.file_name.replace(/'/g, "\\'")}', 'resume')">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('check-all-resumes').checked = false;
+            updateBulkBtn('resumes');
+        }
+
+        async function fetchLogs() {
+            const logs = await api('/developer/logs');
+            if (!logs) return;
+            const list = document.getElementById('logs-list');
+            list.innerHTML = logs.map(l => `
+                <div class="log-entry">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <b style="color:${l.action.includes('DELETE') ? '#ff4757' : '#00e5ff'}">${l.action}</b>
+                        <small>${new Date(l.timestamp).toLocaleString()}</small>
+                    </div>
+                    <div>Target: <b>${l.target_name}</b> (ID: ${l.target_id}) by <b>${l.developer}</b></div>
+                    <div style="margin-top:5px; font-style:italic; color:var(--dev-accent); font-size:0.9rem;">" ${l.reason} "</div>
+                    ${l.details ? `
+                        <div class="diff-view">
+                            <span>Change Details: </span><br/>
+                            <div style="color:#aaa; margin-top:3px;">Fields Changed: ${Object.keys(l.details.after).filter(k => l.details.before[k] != l.details.after[k]).join(', ') || 'N/A'}</div>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function openDeleteModal(id, name, type) {
+            document.getElementById('delete-target-id').innerText = id;
+            document.getElementById('delete-target-name').innerText = name;
+            document.getElementById('delete-target-id').dataset.type = type;
+            document.getElementById('delete-reason').value = '';
+            document.getElementById('delete-modal').style.display = 'flex';
+        }
+
+        async function confirmDelete() {
+            const id = document.getElementById('delete-target-id').innerText;
+            const type = document.getElementById('delete-target-id').dataset.type;
+            const reason = document.getElementById('delete-reason').value.trim();
+            if (!reason) return alert("Reason is mandatory.");
+
+            const endpoint = type === 'student' ? `/developer/students/${id}` : `/developer/resumes/${id}`;
+            const res = await api(endpoint, 'DELETE', { reason });
+            if (res) {
+                alert("Record deleted successfully.");
+                closeModals();
+                if (type === 'student') fetchStudents(); else fetchResumes();
+            }
+        }
+
+        function openEditModal(s) {
+            document.getElementById('edit-id').value = s.id;
+            document.getElementById('edit-name').value = s.name;
+            document.getElementById('edit-email').value = s.email || '';
+            document.getElementById('edit-phone').value = s.phone || '';
+            document.getElementById('edit-branch').value = s.branch || '';
+            document.getElementById('edit-batch').value = s.batch_year || '';
+            document.getElementById('edit-cgpa').value = s.current_cgpa || '';
+            document.getElementById('edit-edu').value = s.education || '';
+            document.getElementById('edit-reason').value = '';
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+
+        async function confirmEdit() {
+            const id = document.getElementById('edit-id').value;
+            const body = {
+                name: document.getElementById('edit-name').value,
+                email: document.getElementById('edit-email').value,
+                phone: document.getElementById('edit-phone').value,
+                branch: document.getElementById('edit-branch').value,
+                batch_year: parseInt(document.getElementById('edit-batch').value) || null,
+                current_cgpa: parseFloat(document.getElementById('edit-cgpa').value) || null,
+                education: document.getElementById('edit-edu').value,
+                reason: document.getElementById('edit-reason').value.trim()
+            };
+
+            if (!body.reason) return alert("Reason for modification is mandatory.");
+
+            const res = await api(`/developer/students/${id}`, 'PUT', body);
+            if (res) {
+                alert("Student record updated.");
+                closeModals();
+                fetchStudents();
+            }
+        }
+
+        // Bulk Actions
+        function toggleAll(type) {
+            const checkAll = document.getElementById(`check-all-${type}`);
+            const checks = document.querySelectorAll(`.${type.slice(0, -1)}-check`);
+            checks.forEach(c => c.checked = checkAll.checked);
+            updateBulkBtn(type);
+        }
+
+        function updateBulkBtn(type) {
+            const checked = document.querySelectorAll(`.${type.slice(0, -1)}-check:checked`);
+            const btn = document.getElementById(type === 'students' ? 'bulk-delete-btn' : 'bulk-delete-resumes-btn');
+            if (btn) btn.style.display = checked.length > 0 ? 'block' : 'none';
+        }
+
+        function openBulkDeleteModal(type) {
+            const checked = document.querySelectorAll(`.${type.slice(0, -1)}-check:checked`);
+            document.getElementById('bulk-type').value = type;
+            document.getElementById('bulk-message').innerText = `You are about to delete ${checked.length} selected ${type}.`;
+            document.getElementById('bulk-reason').value = '';
+            document.getElementById('bulk-modal').style.display = 'flex';
+        }
+
+        async function confirmBulkDelete() {
+            const type = document.getElementById('bulk-type').value;
+            const reason = document.getElementById('bulk-reason').value.trim();
+            if (!reason) return alert("Reason is mandatory.");
+
+            const checked = document.querySelectorAll(`.${type.slice(0, -1)}-check:checked`);
+            const ids = Array.from(checked).map(c => parseInt(c.value));
+            
+            const endpoint = type === 'students' ? '/developer/bulk-delete-students' : '/developer/bulk-delete-resumes';
+            const res = await api(endpoint, 'POST', { ids, reason });
+            if (res) {
+                alert(res.message);
+                closeModals();
+                if (type === 'students') fetchStudents(); else fetchResumes();
+            }
+        }
+
+        // Reset Database
+        function openResetModal() {
+            document.getElementById('reset-reason').value = '';
+            document.getElementById('reset-modal').style.display = 'flex';
+        }
+
+        async function confirmReset() {
+            const reason = document.getElementById('reset-reason').value.trim();
+            if (!reason) return alert("Authorization reason is mandatory for a system reset.");
+            
+            if (!confirm("FINAL WARNING: This is IRREVERSIBLE. Are you ABSOLUTELY sure?")) return;
+
+            const res = await api('/developer/reset-database', 'POST', { reason });
+            if (res) {
+                alert(res.message);
+                location.reload();
+            }
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+        }
+
+        window.onclick = (e) => {
+            if (e.target.classList.contains('modal')) closeModals();
+        }
+
+        window.onload = () => {
+            if (!auth_token) {
+                alert("Please login first.");
+                window.location.href = '/login';
+            } else {
+                fetchStudents();
+            }
+        };
+    </script>
+</body>
+</html>

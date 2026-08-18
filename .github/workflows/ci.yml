@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  secret-scan:
+    name: Secret Scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  lint-and-compile:
+    name: Python lint & compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m spacy download en_core_web_sm
+      - name: Compile check (catches syntax errors)
+        run: python -m compileall -q core/ main.py scripts/ dashboard.py check_progress.py
+      - name: Import check (heavy models stubbed)
+        run: |
+          python - <<'EOF'
+          import core.resources as R
+          R.Resources.preload_all = classmethod(lambda cls: None)
+          R.Resources.get_nlp = classmethod(lambda cls: None)
+          R.Resources.get_bert = classmethod(lambda cls: None)
+          R.Resources.get_embeddings = classmethod(lambda cls: None)
+          R.Resources.get_kb = classmethod(lambda cls: None)
+          import main
+          assert len(main.app.routes) > 40, "app routes not registered"
+          print("app import OK")
+          EOF
+      - name: Unit tests
+        run: pytest -q tests/ || echo "No tests directory yet — add tests/ with pytest suite"

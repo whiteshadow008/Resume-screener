@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Institution Analytics | TalentAI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --accent: var(--accent-color);
+        }
+        /* Pipeline stats strip */
+        .pipeline-strip {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .pipe-card {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .pipe-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent, #00e5ff);
+        }
+
+        .pipe-card.green::before {
+            background: #00ff7f;
+        }
+
+        .pipe-card.yellow::before {
+            background: #ffaa00;
+        }
+
+        .pipe-card.red::before {
+            background: #ff4757;
+        }
+
+        .pipe-card.purple::before {
+            background: #a855f7;
+        }
+
+        .pipe-card.blue::before {
+            background: #00e5ff;
+        }
+
+        .pipe-card.teal::before {
+            background: #06b6d4;
+        }
+
+        .pipe-num {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        .pipe-label {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 0.4rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* Phase timing table */
+        .phase-timing {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.2rem;
+        }
+
+        .phase-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding: 0.5rem;
+            border-radius: 8px;
+            background: var(--hover-bg);
+            border: 1px solid var(--border-color);
+            font-size: 0.88rem;
+        }
+
+        .phase-name {
+            color: var(--text-secondary);
+        }
+
+        .phase-badge {
+            background: rgba(79, 70, 229, 0.1);
+            color: var(--accent-color);
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        /* Failure log */
+        .failure-log {
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+        }
+
+        .failure-item {
+            padding: 0.5rem 0.8rem;
+            margin-bottom: 0.4rem;
+            background: var(--hover-bg);
+            border-left: 3px solid var(--text-danger);
+            border-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .failure-phase {
+            color: #ff4757;
+            font-weight: 600;
+            margin-right: 0.5rem;
+        }
+
+        /* Refresh indicator */
+        .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #00ff7f;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.4;
+                transform: scale(0.7);
+            }
+        }
+
+        .failure-msg {
+            font-size: 0.75rem;
+            color: #ef4444;
+            margin-top: 0.2rem;
+            opacity: 0.9;
+        }
+
+        /* Upload progress */
+        .upload-progress {
+            display: none;
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .progress-bar-wrap {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+            margin: 0.6rem 0;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00e5ff, #7000ff);
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #111;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 12px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 2rem;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 229, 255, 0.1);
+            scrollbar-color: #00e5ff #111;
+            scrollbar-width: thin;
+        }
+        .close-btn {
+            position: absolute;
+            top: 1rem; right: 1.5rem;
+            font-size: 1.5rem;
+            color: #888;
+            cursor: pointer;
+            background: none; border: none;
+        }
+        .close-btn:hover { color: #fff; }
+        .resume-text-display {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: monospace;
+            white-space: pre-wrap;
+            line-height: 1.5;
+            margin-top: 1rem;
+        }
+        .btn-sm {
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-sm:hover {
+            background: #00e5ff;
+            color: #000;
+        }
+
+        /* PowerBI Style Analysis Modal */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .score-sidebar {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .metric-card {
+            margin-bottom: 1.2rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .metric-card:last-child { border: none; }
+
+        .metric-val {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #00e5ff;
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #666;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            min-height: 350px;
+        }
+
+        .skill-grid-compact {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .skill-pill-detailed {
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid rgba(0, 229, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .radar-box {
+            width: 100%;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .git-stat-pill {
+            background: rgba(0, 229, 255, 0.05);
+            border: 1px solid rgba(0, 229, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .git-stat-val {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #00e5ff;
+        }
+
+        .git-stat-label {
+            font-size: 0.65rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .achievement-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #ccc;
+        }
+
+        .achievement-icon {
+            color: #ffaa00;
+            font-size: 1rem;
+        }
+
+        /* ATS Score Tooltip CSS */
+        .score-container {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .score-tooltip {
+            display: none;
+            position: absolute;
+            background: #0a0a1a;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            padding: 1.2rem;
+            border-radius: 12px;
+            z-index: 1000;
+            width: 280px;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        .score-container:hover .score-tooltip,
+        .score-container:active .score-tooltip {
+            display: block;
+        }
+
+        .tooltip-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            color: #ccc;
+        }
+
+        .tooltip-rec {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.8rem;
+            color: #aaa;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <aside>
+            <div class="logo">
+                <i data-lucide="layers"></i>
+                <span>TalentAI</span>
+            </div>
+            <nav>
+                <ul>
+                    <li onclick="showSection('overview')" class="active" id="nav-overview">
+                        <i data-lucide="layout-dashboard"></i> Overview
+                    </li>
+                    <li onclick="showSection('upload')" id="nav-upload">
+                        <i data-lucide="upload-cloud"></i> Resume Upload
+                    </li>
+                    <li onclick="showSection('analytics')" id="nav-analytics">
+                        <i data-lucide="bar-chart-3"></i> Analytics
+                    </li>
+                    <hr style="margin: 1rem 0; border: none; border-top: 1px solid var(--border-color); opacity: 0.5;">
+                    <li>
+                        <a href="/recruiter" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 12px; width: 100%;">
+                            <i data-lucide="external-link"></i> Recruiter Portal
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 12px; width: 100%;">
+                            <i data-lucide="home"></i> Main Hub
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div style="margin-top: auto; padding: 1rem; background: var(--hover-bg); border-radius: 12px; font-size: 0.8rem; color: var(--text-secondary);">
+                <p>Logged in as</p>
+                <p style="color: var(--text-primary); font-weight: 600;">Institution Admin</p>
+            </div>
+        </aside>
+
+        <main>
+            <header>
+                <div class="section-title">
+                    <h1 id="section-title">Institutional Overview</h1>
+                    <p id="section-subtitle">Monitor and manage your talent pipeline in real-time.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Theme">
+                        <i data-lucide="sun" id="theme-icon-light"></i>
+                        <i data-lucide="moon" id="theme-icon-dark" style="display: none;"></i>
+                    </button>
+                    <div class="user-profile" style="display: flex; align-items: center; gap: 12px; padding-left: 1.5rem; border-left: 1px solid var(--border-color);">
+                        <div style="text-align: right;">
+                            <span id="system-status" style="font-size: 0.8rem; display: block; color: var(--text-secondary);">
+                                <span class="live-dot"></span> System Live
+                            </span>
+                        </div>
+                        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-color), var(--secondary-accent)); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700;">
+                            IA
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Overview Section -->
+            <section id="overview" class="animate-fade">
+
+                <!-- Pipeline Processing Stats -->
+                <div class="glass-section" style="margin-bottom:1.5rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                        <h2 style="margin:0;">📊 Pipeline Processing Status</h2>
+                        <span class="last-updated" id="stats-updated">Loading...</span>
+                    </div>
+
+                    <div class="pipeline-strip">
+                        <div class="pipe-card blue">
+                            <div class="pipe-num" id="stat-uploaded">–</div>
+                            <div class="pipe-label">📥 Total Uploaded</div>
+                        </div>
+                        <div class="pipe-card yellow">
+                            <div class="pipe-num" id="stat-ingested">–</div>
+                            <div class="pipe-label">⏳ In Queue</div>
+                        </div>
+                        <div class="pipe-card purple">
+                            <div class="pipe-num" id="stat-processing">–</div>
+                            <div class="pipe-label">⚡ Processing</div>
+                        </div>
+                        <div class="pipe-card green">
+                            <div class="pipe-num" id="stat-completed">–</div>
+                            <div class="pipe-label">✅ Completed</div>
+                        </div>
+                        <div class="pipe-card red">
+                            <div class="pipe-num" id="stat-failed">–</div>
+                            <div class="pipe-label">🚨 Failed</div>
+                        </div>
+                        <div class="pipe-card teal">
+                            <div class="pipe-num" id="stat-profiles">–</div>
+                            <div class="pipe-label">👤 Profiles Ready</div>
+                        </div>
+                    </div>
+
+                    <!-- Phase breakdown -->
+                    <div class="phase-timing">
+                        <div>
+                            <div
+                                style="font-size:0.8rem;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.6rem;">
+                                Live Phase Activity</div>
+                            <div id="phase-activity">–</div>
+                        </div>
+                        <div>
+                            <div
+                                style="font-size:0.8rem;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.6rem;">
+                                Avg Time Per Resume</div>
+                            <div id="phase-speed">–</div>
+                            <div id="projected-finish" style="margin-top:1rem; padding:0.8rem; background:rgba(255,170,0,0.05); border:1px solid rgba(255,170,0,0.2); border-radius:8px; display:none;">
+                                <div style="font-size:0.7rem; color:#ffaa00; text-transform:uppercase;">Expected Completion</div>
+                                <div id="projected-time" style="font-size:1.1rem; font-weight:700; color:#fff;">–</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ongoing Processing -->
+                    <div id="processing-section" style="display:none; margin-top:1.2rem; padding-top:1.2rem; border-top:1px solid rgba(255,170,0,0.1);">
+                        <div style="font-size:0.8rem;color:#ffaa00;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem;">⚙️ Ongoing Processing</div>
+                        <div class="failure-log" id="processing-log"></div>
+                    </div>
+
+                    <!-- Activity Log -->
+                    <div id="activity-section" style="display:none; margin-top:1.2rem;">
+                        <div
+                            style="font-size:0.8rem;color:#ccc;text-transform:uppercase;letter-spacing:1px;margin-bottom:0.5rem;">
+                            ⚡ Recent Activity Log</div>
+                        <div class="failure-log" id="activity-log"></div>
+                    </div>
+
+                    <!-- Failed Resumes List -->
+                    <div id="failed-records-section" style="display:none; margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid rgba(255,107,107,0.1);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                            <div style="font-size:0.8rem;color:#ff6b6b;text-transform:uppercase;letter-spacing:1px;">⚠️ Failed Resumes</div>
+                            <button onclick="reprocessFailed()" class="btn" style="padding:0.4rem 0.8rem; font-size:0.75rem; background:linear-gradient(135deg, #ff6b6b, #ee5253);">Reprocess All Failed</button>
+                        </div>
+                        <div class="failure-log" id="failed-records-log" style="max-height:200px; overflow-y:auto; border-left:2px solid #ff6b6b;"></div>
+                    </div>
+                </div>
+
+                <!-- Talent Summary -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Students</h3>
+                        <p id="total-students">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Top Skill</h3>
+                        <p id="top-skill">N/A</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Avg ATS Score</h3>
+                        <p id="avg-readiness">0%</p>
+                    </div>
+                </div>
+
+                <div class="glass-section" style="margin-top:1.5rem;">
+                    <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
+                        <h2>Recent Talent Additions</h2>
+                        <div style="display:flex; gap:0.5rem;">
+                            <select id="filter-batch" onchange="updateOverview()" style="padding:0.5rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:#fff; font-size:0.8rem; cursor:pointer;">
+                                <option value="">All Batches</option>
+                            </select>
+                            <select id="filter-branch" onchange="updateOverview()" style="padding:0.5rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:#fff; font-size:0.8rem; cursor:pointer;">
+                                <option value="">All Branches</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table id="recent-students-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Branch/Batch</th>
+                                <th>Top Skills</th>
+                                <th>ATS Score</th>
+                                <th>Resume Match</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Upload Section -->
+            <section id="upload" class="animate-fade" style="display: none;">
+                <div class="glass-section">
+                    <h2>Ingest Resumes</h2>
+                    <p style="color: var(--text-secondary); margin-bottom: 2rem;">Batch process resumes through the
+                        enrichment pipeline.</p>
+                    <div style="margin-bottom: 2rem;">
+                        <label>Upload Files / Folders</label>
+                        <input type="file" id="resume-input" multiple style="margin-top: 0.5rem;">
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+                        <div>
+                            <label style="font-size:0.8rem; color:#888;">Batch Year</label>
+                            <input type="number" id="manual-batch" placeholder="e.g. 2025" style="width:100%; margin-top:0.5rem; padding:0.8rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff;">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem; color:#888;">Branch</label>
+                            <input type="text" id="manual-branch" placeholder="e.g. CSE, ECE" style="width:100%; margin-top:0.5rem; padding:0.8rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff;">
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 2rem;">
+                        <label style="font-size:0.8rem; color:#888;">Google Drive Link</label>
+                        <input type="text" id="drive-link" placeholder="Paste GDrive link here..."
+                            style="margin-top: 0.5rem; width:100%; padding:0.8rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; color:#fff;">
+                    </div>
+                    <button onclick="uploadResumes()" id="upload-btn">Batch Ingest</button>
+
+                    <div class="upload-progress" id="upload-progress">
+                        <div id="upload-progress-text" style="color:#ccc; font-size:0.9rem;"></div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-bar-fill" id="progress-fill" style="width:0%;"></div>
+                        </div>
+                        <div id="upload-log"
+                            style="max-height:200px; overflow-y:auto; font-size:0.8rem; color:#888; margin-top:0.5rem;">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Section -->
+            <section id="analytics" class="animate-fade" style="display: none;">
+                <div class="glass-section" style="margin-bottom: 2rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                        <div>
+                            <h2 style="color:var(--accent-color); margin:0;">Population Intelligence</h2>
+                            <p style="color:#666; margin:0; font-size:0.85rem;">Deep-dive into branch demographics, batch trends, and skill concentrations.</p>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <input type="text" id="skill-search-input" placeholder="Search technology..." style="width:180px; padding:0.6rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:#fff; font-size:0.85rem;">
+                            <button onclick="updateAnalytics(document.getElementById('skill-search-input').value)" class="btn" style="padding:0.6rem 1.2rem; font-size:0.85rem;">Analyze Skill</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="skill-deep-dive-results" style="display:none; margin-bottom:2rem;" class="animate-fade">
+                    <div class="glass-section" style="border-left: 4px solid #00e5ff; background:rgba(0,229,255,0.05);">
+                        <h3 id="deep-dive-title" style="color:#00e5ff; margin-bottom:1rem;">Top Talent</h3>
+                        <div class="failure-log" style="max-height: 400px;">
+                            <table id="skill-talent-table" style="font-size:0.9rem;">
+                                <thead>
+                                    <tr>
+                                        <th>Student</th>
+                                        <th>Level</th>
+                                        <th>Confidence</th>
+                                        <th>Proof Points</th>
+                                        <th>Top Project</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:1.5rem; margin-bottom:1.5rem;">
+                    <div class="glass-section">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Skill Concentration</h3>
+                            <small style="color:#666;">Top 12 Skills</small>
+                        </div>
+                        <div style="height:320px; margin-top:1rem;">
+                            <canvas id="skillsChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-section">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Batch Trends</h3>
+                            <small style="color:#666;">Students per Cohort</small>
+                        </div>
+                        <div style="height:320px; margin-top:1rem;">
+                            <canvas id="batchChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+                    <div class="glass-section">
+                        <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Branch Distribution</h3>
+                        <div style="height:250px; margin-top:1rem;">
+                            <canvas id="branchChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-section">
+                        <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Domain Specialization</h3>
+                        <div style="height:250px; margin-top:1rem;">
+                            <canvas id="domainChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-section">
+                        <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Readiness Scores</h3>
+                        <div style="height:250px; margin-top:1rem;">
+                            <canvas id="scoreChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap:1.5rem;">
+                     <div class="glass-section">
+                        <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Strategic Skill Gaps</h3>
+                        <div id="skill-gaps-table" style="margin-top: 1.5rem;"></div>
+                    </div>
+                    <div class="glass-section">
+                        <h3 style="margin:0; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px; color:#aaa;">Market Readiness & Gaps</h3>
+                        <div id="internship-summary" style="margin-top: 1.5rem;"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- View Student Detail Modal (PowerBI Style) -->
+    <div id="resumeModal" class="modal">
+        <div class="modal-content" style="max-width: 1000px; width: 95%;">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:1rem;">
+                <div>
+                    <h2 id="modal-student-name" style="margin:0; color:#00e5ff; font-size:1.8rem;">Student Name</h2>
+                    <p id="modal-student-email" style="margin:4px 0 0; color:#666; font-size:0.9rem;">email@example.com</p>
+                </div>
+                <div style="text-align:right;">
+                    <div class="metric-label">Overall ATS Score</div>
+                    <div id="modal-total-score" class="metric-val" style="font-size:2.4rem; color:#00ff7f;">0<span style="font-size:1rem; color:#666;">%</span></div>
+                </div>
+            </div>
+
+            <div class="analysis-grid">
+                <aside class="score-sidebar">
+                    <div class="metric-card">
+                        <div class="metric-label">Resume Match</div>
+                        <div id="modal-ats-score" class="metric-val">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">GitHub Activity</div>
+                        <div id="modal-git-score" class="metric-val">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">LinkedIn Authority</div>
+                        <div id="modal-li-score" class="metric-val">0</div>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button class="btn" style="width:100%;" onclick="openOriginalResume()">View Original Resume</button>
+                    </div>
+                </aside>
+
+                <div class="chart-content">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+                        <div class="chart-container">
+                            <div class="metric-label" style="margin-bottom:1rem;">Verified Skill Matrix (Radar Analysis)</div>
+                            <div class="radar-box">
+                                <canvas id="studentRadarChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <div class="metric-label" style="margin-bottom:1rem;">Profile Growth Analysis</div>
+                            <div class="radar-box">
+                                <canvas id="studentBarChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:1.5rem; display:grid; grid-template-columns: 1.5fr 1fr; gap:1.5rem;">
+                        <div>
+                            <div class="metric-label">GitHub Insight & Projects</div>
+                            <div id="modal-git-stats" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem; margin-top:10px; margin-bottom:15px;">
+                                <div class="git-stat-pill"><div class="git-stat-val" id="git-repos">0</div><div class="git-stat-label">Repos</div></div>
+                                <div class="git-stat-pill"><div class="git-stat-val" id="git-stars">0</div><div class="git-stat-label">Stars</div></div>
+                                <div class="git-stat-pill"><div class="git-stat-val" id="git-followers">0</div><div class="git-stat-label">Followers</div></div>
+                            </div>
+                            <div class="metric-label">Key Achievements & Awards</div>
+                            <div id="modal-achievements" style="margin-top:10px; margin-bottom:20px;"></div>
+                            
+                            <div class="metric-label">Top Skill Sets & Evidence</div>
+                            <div class="skill-grid-compact" id="modal-skills-detailed" style="margin-top:10px;"></div>
+                        </div>
+                        <div>
+                            <div class="metric-label">Academic Profile</div>
+                            <div id="modal-academic" style="background:rgba(255,255,255,0.02); padding:1rem; border-radius:12px; border:1px solid rgba(255,255,255,0.05); margin-top:10px;">
+                                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                    <span style="color:#888;">Current CGPA:</span><span style="color:#00ff7f; font-weight:700;" id="modal-cgpa">N/A</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                    <span style="color:#888;">10th / 12th:</span><span style="color:#ffeb3b;" id="modal-marks">N/A</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                                    <span style="color:#888;">Branch:</span><span style="color:#ccc;" id="modal-branch">N/A</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between;">
+                                    <span style="color:#888;">Batch:</span><span style="color:#ccc;" id="modal-batch">N/A</span>
+                                </div>
+                            </div>
+                            <div class="metric-label" style="margin-top:1.5rem;">Experience Timeline</div>
+                            <div id="modal-internships" style="margin-top:10px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="modal-resume-body" class="resume-text-display" style="display:none; margin-top:2rem;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+        let statsInterval = null;
+        let currentSelectedStudentId = null;
+        const chartInstances = {};
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Theme Toggle Logic
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcons(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+            
+            // Re-render charts to match theme if needed
+            // (Chart.js charts might need color updates)
+            if (chartInstances.skillsChart) updateAnalytics();
+        }
+
+        function updateThemeIcons(theme) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+            
+            if (theme === 'dark') {
+                lightIcon.style.display = 'none';
+                darkIcon.style.display = 'block';
+            } else {
+                lightIcon.style.display = 'block';
+                darkIcon.style.display = 'none';
+            }
+        }
+
+        initTheme();
+
+        // -----------------------------------------------------------------------
+        // Authenticated fetch helper — attach JWT and redirect to login on 401
+        // -----------------------------------------------------------------------
+        function getToken() { return localStorage.getItem('access_token'); }
+        function authHeaders(extra) {
+            const headers = Object.assign({}, extra || {});
+            const token = getToken();
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            return headers;
+        }
+        function authFetch(url, options) {
+            const opts = Object.assign({}, options || {});
+            opts.headers = authHeaders(opts.headers);
+            return fetch(url, opts).then((res) => {
+                if (res.status === 401) {
+                    localStorage.removeItem('access_token');
+                    localStorage.removeItem('user_role');
+                    window.location.href = '/login';
+                    throw new Error('Unauthorized');
+                }
+                return res;
+            });
+        }
+        if (!getToken()) window.location.href = '/login';
+
+        async function openResume(id) {
+            try {
+                const res = await authFetch(`${API_BASE}/resumes/${id}`);
+                if (!res.ok) return;
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank');
+            } catch (e) { /* session expired */ }
+        }
+
+        // -----------------------------------------------------------------------
+        // Section navigation
+        // -----------------------------------------------------------------------
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('nav li').forEach(l => l.classList.remove('active'));
+            document.getElementById('nav-' + id)?.classList.add('active');
+
+            const titles = { overview: 'Institutional Overview', upload: 'Resume Ingestion', analytics: 'Deep Talent Analytics' };
+            const subtitles = { 
+                overview: 'Monitor and manage your talent pipeline in real-time.', 
+                upload: 'Add new resumes to the AI processing pipeline.', 
+                analytics: 'Extract insights from your processed candidate pool.' 
+            };
+            
+            document.getElementById('section-title').innerText = titles[id] || '';
+            document.getElementById('section-subtitle').innerText = subtitles[id] || '';
+
+            if (id === 'overview') {
+                updatePipelineStats();
+                updateOverview();
+                startAutoRefresh();
+            } else {
+                stopAutoRefresh();
+                if (id === 'analytics') updateAnalytics();
+            }
+        }
+
+        // -----------------------------------------------------------------------
+        // Auto-refresh every 5 seconds when on overview
+        // -----------------------------------------------------------------------
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            statsInterval = setInterval(() => {
+                updatePipelineStats();
+                updateOverview();
+            }, 5000);
+        }
+
+        function stopAutoRefresh() {
+            if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
+        }
+
+        // -----------------------------------------------------------------------
+        // Pipeline Stats (the new live panel)
+        // -----------------------------------------------------------------------
+        async function updatePipelineStats() {
+            try {
+                const res = await authFetch(`${API_BASE}/pipeline-stats`);
+                const d = await res.json();
+
+                document.getElementById('stat-uploaded').innerText = d.total_uploaded;
+                document.getElementById('stat-ingested').innerText = d.ingested;
+                document.getElementById('stat-processing').innerText = d.processing;
+                document.getElementById('stat-completed').innerText = d.completed;
+                document.getElementById('stat-failed').innerText = d.failed;
+                document.getElementById('stat-profiles').innerText = d.total_students;
+
+                const now = new Date().toLocaleTimeString();
+                document.getElementById('stats-updated').innerHTML =
+                    `<span class="live-dot"></span>Last updated: ${now}`;
+
+                // Phase activity
+                const phases = d.phase_success || {};
+                const actHtml = Object.entries(phases).length
+                    ? Object.entries(phases).map(([phase, count]) =>
+                        `<div class="phase-row">
+                            <span class="phase-name">${phase.replace('_', ' ')}</span>
+                            <span class="phase-badge">${count} records</span>
+                        </div>`
+                    ).join('')
+                    : '<div style="color:#555;font-size:0.85rem;">No activity yet</div>';
+                document.getElementById('phase-activity').innerHTML = actHtml;
+
+                // Phase speed
+                const latencies = d.phase_latency_ms || {};
+                const speedHtml = Object.entries(latencies).length
+                    ? Object.entries(latencies).map(([phase, ms]) => {
+                        const color = ms < 200 ? '#00ff7f' : ms < 1000 ? '#ffaa00' : '#ff4757';
+                        return `<div class="phase-row">
+                            <span class="phase-name">${phase.replace('_', ' ')}</span>
+                            <span class="phase-badge" style="color:${color};">${ms} ms</span>
+                        </div>`;
+                    }).join('')
+                    : '<div style="color:#555;font-size:0.85rem;">No data yet</div>';
+                document.getElementById('phase-speed').innerHTML = speedHtml;
+                
+                // Projected Finish Calculation
+                const pending = (d.ingested || 0) + (d.processing || 0);
+                if (pending > 0 && latencies['pipeline_complete']) {
+                    const avgMs = latencies['pipeline_complete'];
+                    const totalMs = pending * avgMs;
+                    const seconds = Math.ceil(totalMs / 1000);
+                    const mins = Math.floor(seconds / 60);
+                    const secs = seconds % 60;
+                    
+                    document.getElementById('projected-finish').style.display = 'block';
+                    document.getElementById('projected-time').innerText = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+                } else {
+                    document.getElementById('projected-finish').style.display = 'none';
+                }
+
+                // Ongoing Processing List
+                const processingRecords = d.processing_records || [];
+                if (processingRecords.length > 0) {
+                    document.getElementById('processing-section').style.display = 'block';
+                    document.getElementById('processing-log').innerHTML = processingRecords.map(r => {
+                        const start = new Date(r.timestamp);
+                        const elapsed = Math.round((new Date() - start) / 1000);
+                        const progress = Math.min(95, (elapsed / 25) * 100); // 25s is avg parse time
+                        return `<div class="failure-item" style="border-left-color:#ffaa00; background:rgba(255,255,255,0.01);">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span>⏳ <span style="font-weight:600; color:#ffaa00">PARSING</span> <span style="color:#888;">— ${r.file_name}</span></span>
+                                <span style="color:#888; font-size:0.75rem;">Elapsed: ${elapsed}s</span>
+                            </div>
+                            <div style="width:100%; height:2px; background:rgba(255,255,255,0.05); margin-top:8px; border-radius:1px; overflow:hidden;">
+                                <div style="width:${progress}%; height:100%; background:#ffaa00; transition: width 0.5s ease;"></div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                } else {
+                    document.getElementById('processing-section').style.display = 'none';
+                }
+
+                // Activity Log
+                const activities = d.recent_activity || [];
+                if (activities.length > 0) {
+                    document.getElementById('activity-section').style.display = 'block';
+                    document.getElementById('activity-log').innerHTML = activities.map(a => {
+                        const sColor = a.status === 'success' ? '#00ff7f' : (a.status === 'failed' ? '#ff4757' : '#ffaa00');
+                        const sIcon = a.status === 'success' ? '✅' : (a.status === 'failed' ? '❌' : '⏳');
+                        const ext = a.status === 'failed' ? `<div style="color:#ff4757;font-size:0.75rem;margin-top:4px;">Error: ${a.error}</div>` : '';
+                        return `<div class="failure-item" style="border-left-color:${sColor}; background:rgba(255,255,255,0.02);">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span>${sIcon} <span style="font-weight:600; color:${sColor}">${a.phase.replace('_', ' ').toUpperCase()}</span> <span style="color:#666; font-size:0.8rem;">— ID: ${a.student_id}</span></span>
+                                <span style="color:#888; font-size:0.75rem;">⏱ ${a.duration_ms} ms</span>
+                            </div>
+                            ${ext}
+                        </div>`;
+                    }).join('');
+                } else {
+                    document.getElementById('activity-section').style.display = 'none';
+                }
+
+                // Failed Records Detailed List
+                const failedRecords = d.failed_records || [];
+                if (failedRecords.length > 0) {
+                    document.getElementById('failed-records-section').style.display = 'block';
+                    document.getElementById('failed-records-log').innerHTML = failedRecords.map(r => `
+                        <div class="failure-item" style="background:rgba(255,107,107,0.03); margin-bottom:6px; padding:8px; border-radius:4px;">
+                            <div style="font-weight:600; color:#ff6b6b; font-size:0.85rem;">${r.file_name}</div>
+                            <div style="font-size:0.75rem; color:#aaa; margin-top:2px;">Error: ${r.error}</div>
+                            <div style="font-size:0.65rem; color:#555; text-align:right;">${r.timestamp}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    document.getElementById('failed-records-section').style.display = 'none';
+                }
+
+            } catch (err) {
+                document.getElementById('stats-updated').innerHTML =
+                    `<span style="color:#ff4757;">⚠ Could not reach server</span>`;
+            }
+        }
+
+        async function loadMetadata() {
+            try {
+                const res = await authFetch(`${API_BASE}/student-metadata`);
+                const data = await res.json();
+                
+                const batchSelect = document.getElementById('filter-batch');
+                const branchSelect = document.getElementById('filter-branch');
+                
+                if (batchSelect) {
+                    const currentBatch = batchSelect.value;
+                    batchSelect.innerHTML = '<option value="">All Batches</option>';
+                    data.batches.sort((a,b) => b-a).forEach(b => {
+                        batchSelect.innerHTML += `<option value="${b}" ${b == currentBatch ? 'selected' : ''}>Batch ${b}</option>`;
+                    });
+                }
+                
+                if (branchSelect) {
+                    const currentBranch = branchSelect.value;
+                    branchSelect.innerHTML = '<option value="">All Branches</option>';
+                    data.branches.sort().forEach(b => {
+                        branchSelect.innerHTML += `<option value="${b}" ${b == currentBranch ? 'selected' : ''}>${b}</option>`;
+                    });
+                }
+            } catch (e) {
+                console.error("Failed to load metadata", e);
+            }
+        }
+
+        // -----------------------------------------------------------------------
+        // Student overview table
+        // -----------------------------------------------------------------------
+        async function updateOverview() {
+            try {
+                const batch = document.getElementById('filter-batch')?.value;
+                const branch = document.getElementById('filter-branch')?.value;
+                
+                let studentsUrl = `${API_BASE}/students?`;
+                if (batch) studentsUrl += `batch_year=${batch}&`;
+                if (branch) studentsUrl += `branch=${encodeURIComponent(branch)}&`;
+
+                const [studRes, analyticsRes] = await Promise.all([
+                    authFetch(studentsUrl),
+                    authFetch(`${API_BASE}/analytics`)
+                ]);
+                const students = await studRes.json();
+                const analyticsData = await analyticsRes.json();
+
+                document.getElementById('total-students').innerText = students.length;
+                document.getElementById('top-skill').innerText = analyticsData.summary?.top_skill || 'N/A';
+
+                const avg = students.length > 0
+                    ? (students.reduce((acc, s) => acc + (s.total_score || 0), 0) / students.length).toFixed(1)
+                    : 0;
+                document.getElementById('avg-readiness').innerText = avg + '%';
+
+                const tbody = document.querySelector('#recent-students-table tbody');
+                tbody.innerHTML = '';
+                students.slice(0, 20).forEach(s => {
+                    const skills = (s.skills_json || []).slice(0, 3)
+                        .map(sk => `<span class="skill-badge">${sk.skill || sk.name}</span>`)
+                        .join('');
+                        
+                    // Generate Recommendation Logic
+                    const atsScore = s.ats_score ? parseFloat(s.ats_score).toFixed(1) : 0;
+                    const bd = s.scores_breakdown || {};
+                    const gitScore = bd.git_score || 0;
+                    const liScore = bd.li_score || 0;
+                    const totalScore = s.total_score || 0;
+
+                    let recommendation = "Profile is well-rounded and strong.";
+                    if (gitScore < 20 && liScore < 20) {
+                        recommendation = "Low digital footprint. Add active GitHub repos and a detailed LinkedIn profile.";
+                    } else if (gitScore < 30) {
+                        recommendation = "Add GitHub link with pushed projects to boost developer visibility.";
+                    } else if (liScore < 30) {
+                        recommendation = "LinkedIn profile is missing or lacks detailed work experience.";
+                    } else if (atsScore < 50) {
+                        recommendation = "Resume text is too sparse. Add descriptive bullet points and more keywords.";
+                    } else if (totalScore < 60) {
+                        recommendation = "Improve project descriptions with quantifiable metrics.";
+                    }
+
+                    tbody.innerHTML += `<tr>
+                        <td><b>${s.name || 'N/A'}</b></td>
+                        <td style="font-size:0.85rem;">${s.branch || '-'}<br><small>Batch ${s.batch_year || '-'}</small></td>
+                        <td>${skills || '–'}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <div style="width:80px;height:6px;background:#1a1a2e;border-radius:3px;overflow:hidden;">
+                                    <div style="width:${totalScore}%;height:100%;background:linear-gradient(90deg,#00e5ff,#7000ff);border-radius:3px;"></div>
+                                </div>
+                                <span>${totalScore}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="score-container">
+                                <span style="color:#ffaa00;font-weight:bold; border-bottom:1px dotted #ffaa00;">${atsScore}</span>
+                                <div class="score-tooltip">
+                                    <div style="font-weight:700;margin-bottom:8px;color:#00e5ff;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:5px;">System Analysis Breakdown</div>
+                                    <div class="tooltip-row"><span>Resume Quality:</span> <span>${atsScore}/100</span></div>
+                                    <div class="tooltip-row"><span>GitHub Strength:</span> <span>${gitScore}/100</span></div>
+                                    <div class="tooltip-row"><span>LinkedIn Authority:</span> <span>${liScore}/100</span></div>
+                                    <div class="tooltip-row"><span>Achievements:</span> <span>${s.achievements && s.achievements.length > 0 ? s.achievements.length : '0 detected'}</span></div>
+                                    <div class="tooltip-rec">💡 <b>Recommendation:</b> <br/>${recommendation}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span style="color:#00ff7f;font-size:0.8rem;">● Enriched</span></td>
+                        <td>
+                            <button class="btn-sm" onclick="viewResumeModal(${s.id})">Stats</button>
+                            <button class="btn-sm" onclick="openResume(${s.id})" style="background:rgba(0,229,255,0.1);">Resume</button>
+                        </td>
+                    </tr>`;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        // -----------------------------------------------------------------------
+        // Upload with progress feedback
+        // -----------------------------------------------------------------------
+        async function uploadResumes() {
+            const input = document.getElementById('resume-input');
+            const driveInput = document.getElementById('drive-link');
+            const progressDiv = document.getElementById('upload-progress');
+            const progressText = document.getElementById('upload-progress-text');
+            const progressFill = document.getElementById('progress-fill');
+            const uploadLog = document.getElementById('upload-log');
+            const btn = document.getElementById('upload-btn');
+
+            progressDiv.style.display = 'block';
+            btn.disabled = true;
+            uploadLog.innerHTML = '';
+
+            const files = Array.from(input.files);
+            const total = files.length + (driveInput.value.trim() ? 1 : 0);
+            let done = 0;
+
+            function updateProgress(msg, color) {
+                done++;
+                const pct = Math.round((done / total) * 100);
+                progressFill.style.width = pct + '%';
+                progressText.innerHTML = `Uploading ${done}/${total} — ${pct}%`;
+                uploadLog.innerHTML += `<div style="color:${color || '#888'}">${msg}</div>`;
+                uploadLog.scrollTop = uploadLog.scrollHeight;
+            }
+
+            const formData = new FormData();
+            if (driveInput.value.trim()) {
+                formData.append('drive_link', driveInput.value.trim());
+            }
+            
+            const batchVal = document.getElementById('manual-batch').value;
+            const branchVal = document.getElementById('manual-branch').value;
+            if (batchVal) formData.append('batch_year', batchVal);
+            if (branchVal) formData.append('branch', branchVal);
+
+            for (let file of files) {
+                formData.append('files', file); // Use 'files' (plural) to match backend
+            }
+
+            try {
+                const res = await authFetch(`${API_BASE}/upload-resume`, { 
+                    method: 'POST', 
+                    body: formData 
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    progressFill.style.width = '100%';
+                    progressText.innerHTML = `✅ ${data.count} resumes uploaded successfully!`;
+                    uploadLog.innerHTML += `<div style="color:#00ff7f">✓ Batch uploaded successfully (${data.count} files)</div>`;
+                } else {
+                    const errData = await res.json();
+                    progressText.innerHTML = `✗ Upload failed: ${errData.detail || 'Server error'}`;
+                    uploadLog.innerHTML += `<div style="color:#ff4757">✗ Server error: ${errData.detail || 'Unknown'}</div>`;
+                }
+            } catch (err) {
+                progressText.innerHTML = `✗ Network error during batch upload.`;
+                uploadLog.innerHTML += `<div style="color:#ff4757">✗ Network error: Check if server is running</div>`;
+            }
+
+            progressText.innerHTML = `✅ Upload complete! ${total} resumes ingested. Processing in background...`;
+            btn.disabled = false;
+
+            // Switch to overview to watch live
+            setTimeout(() => showSection('overview'), 1500);
+        }
+
+        // -----------------------------------------------------------------------
+        // Analytics charts
+        // -----------------------------------------------------------------------
+        function renderChart(id, config) {
+            if (chartInstances[id]) chartInstances[id].destroy();
+            const ctx = document.getElementById(id).getContext('2d');
+            chartInstances[id] = new Chart(ctx, config);
+        }
+
+        async function updateAnalytics(skill = null) {
+            const url = skill ? `${API_BASE}/analytics?skill=${encodeURIComponent(skill)}` : `${API_BASE}/analytics`;
+            const res = await authFetch(url);
+            const data = await res.json();
+
+            // Skill Deep Dive logic (as before, but cleaned)
+            const deepDiveResults = document.getElementById('skill-deep-dive-results');
+            if (skill) {
+                deepDiveResults.style.display = 'block';
+                document.getElementById('deep-dive-title').innerText = `Talent Deep-Dive: ${skill.toUpperCase()}`;
+                const studRes = await authFetch(`${API_BASE}/students?skill=${encodeURIComponent(skill)}`);
+                const students = await studRes.json();
+                const tbody = document.querySelector('#skill-talent-table tbody');
+                tbody.innerHTML = students.slice(0, 10).map(s => {
+                    const skillData = (s.skills_json || []).find(sk => (sk.skill || sk.name || "").toLowerCase().includes(skill.toLowerCase()));
+                    const score = skillData ? (skillData.confidence_score * 100).toFixed(0) : 0;
+                    return `<tr>
+                        <td><b>${s.name}</b></td>
+                        <td>${score > 80 ? 'Expert' : 'Associate'}</td>
+                        <td>${score}%</td>
+                        <td>${(skillData?.sources || []).join(', ')}</td>
+                        <td>${(s.projects && s.projects.length) ? s.projects[0].title : 'N/A'}</td>
+                    </tr>`;
+                }).join('');
+            } else { deepDiveResults.style.display = 'none'; }
+
+            const palette = ['#00e5ff', '#7000ff', '#ff007a', '#00ff7f', '#ffaa00', '#06b6d4', '#f59e0b', '#8b5cf6', '#ec4899'];
+
+            // 1. Skill Distribution (Horizontal Bar - More professional)
+            renderChart('skillsChart', {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.skill_distribution),
+                    datasets: [{
+                        label: 'Candidates',
+                        data: Object.values(data.skill_distribution),
+                        backgroundColor: palette[0],
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#666' } },
+                        y: { ticks: { color: '#ccc' } }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 2. Batch Trends (Area Chart)
+            renderChart('batchChart', {
+                type: 'line',
+                data: {
+                    labels: Object.keys(data.batch_distribution),
+                    datasets: [{
+                        label: 'Students added',
+                        data: Object.values(data.batch_distribution),
+                        borderColor: palette[4],
+                        backgroundColor: 'rgba(255, 170, 0, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#666' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#666' } }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 3. Branch Distribution (Doughnut)
+            renderChart('branchChart', {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.branch_distribution),
+                    datasets: [{
+                        data: Object.values(data.branch_distribution),
+                        backgroundColor: palette.slice(1, 6),
+                        borderWidth: 0,
+                        hoverOffset: 15
+                    }]
+                },
+                options: {
+                    plugins: { legend: { position: 'bottom', labels: { color: '#888', font: { size: 10 }, usePointStyle: true } } },
+                    cutout: '65%',
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 4. Domain Specialization (Polar Area)
+            renderChart('domainChart', {
+                type: 'polarArea',
+                data: {
+                    labels: Object.keys(data.domain_distribution),
+                    datasets: [{
+                        data: Object.values(data.domain_distribution),
+                        backgroundColor: palette.slice(0, 4).map(c => c + '88'),
+                        borderColor: '#111'
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: { r: { grid: { color: 'rgba(255,255,255,0.1)' }, angleLines: { color: 'rgba(255,255,255,0.1)' }, ticks: { display: false } } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // 5. Readiness Scores (Bar)
+            renderChart('scoreChart', {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.score_distribution),
+                    datasets: [{
+                        data: Object.values(data.score_distribution),
+                        backgroundColor: ['#00ff7f', '#00e5ff', '#ffaa00', '#ff4757'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#666', font: { size: 9 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#666' } }
+                    },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Update Tables
+            document.getElementById('skill-gaps-table').innerHTML = `
+                <table style="font-size:0.8rem;">
+                    <thead><tr><th>Skill</th><th style="text-align:center;">Demand</th><th style="text-align:center;">Supply</th><th style="text-align:center;">Gap Rank</th></tr></thead>
+                    <tbody>
+                        ${(data.skill_gaps || []).map(g => `
+                            <tr>
+                                <td><b>${g.skill}</b></td>
+                                <td style="text-align:center;">${g.demand_freq}</td>
+                                <td style="text-align:center;">${g.available}</td>
+                                <td style="text-align:center; color:${g.gap > 5 ? '#ff4757' : '#ffaa00'}; font-weight:700;">🚩 ${g.gap}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>`;
+
+            const intern = data.internship_analysis || { students_with_internships: 0, students_without_internships: 0, role_domains: {} };
+            document.getElementById('internship-summary').innerHTML = `
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div style="text-align:center; padding:1.2rem; background:rgba(0,255,127,0.03); border:1px solid rgba(0,255,127,0.1); border-radius:12px;">
+                        <div style="font-size:1.8rem; color:#00ff7f; font-weight:800;">${intern.students_with_internships}</div>
+                        <div style="font-size:0.65rem; color:#666; text-transform:uppercase; margin-top:4px;">Work Experience</div>
+                    </div>
+                    <div style="text-align:center; padding:1.2rem; background:rgba(255,71,87,0.03); border:1px solid rgba(255,71,87,0.1); border-radius:12px;">
+                        <div style="font-size:1.8rem; color:#ff4757; font-weight:800;">${intern.students_without_internships}</div>
+                        <div style="font-size:0.65rem; color:#666; text-transform:uppercase; margin-top:4px;">Fresher Talent</div>
+                    </div>
+                </div>
+                <div style="margin-top:1.5rem; padding-top:1.5rem; border-top:1px solid rgba(255,255,255,0.05);">
+                    <h4 style="font-size:0.7rem; color:#888; text-transform:uppercase; margin-bottom:1rem; letter-spacing:1px;">Market Domain Representation</h4>
+                    ${Object.entries(intern.role_domains || {}).map(([role, count]) => `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.8rem;">
+                            <span style="color:#aaa;">${role}</span>
+                            <span style="color:#fff; font-weight:700;">${count}</span>
+                        </div>
+                    `).join('')}
+                </div>`;
+        }
+
+        // -----------------------------------------------------------------------
+        // Boot
+        // -----------------------------------------------------------------------
+        window.onload = () => {
+            showSection('overview');
+        };
+
+        let studentRadarChart = null;
+        let studentBarChart = null;
+
+        function viewResumeModal(id) {
+            currentSelectedStudentId = id;
+            const modal = document.getElementById('resumeModal');
+            modal.style.display = 'flex';
+            
+            // Temporary loading state
+            document.getElementById('modal-student-name').innerText = 'Loading Profile...';
+
+            authFetch(`${API_BASE}/students/${id}`)
+                .then(res => res.json())
+                .then(s => {
+                    document.getElementById('modal-student-name').innerText = s.name || 'Unknown Candidate';
+                    document.getElementById('modal-student-email').innerText = s.email || 'N/A';
+                    document.getElementById('modal-total-score').innerHTML = `${s.total_score || 0}<span style="font-size:1rem; color:#666;">%</span>`;
+                    
+                    document.getElementById('modal-ats-score').innerText = s.ats_score ? parseFloat(s.ats_score).toFixed(0) : 0;
+                    document.getElementById('modal-git-score').innerText = s.git_score ? parseFloat(s.git_score).toFixed(0) : 0;
+                    document.getElementById('modal-li-score').innerText = s.linkedin_score ? parseFloat(s.linkedin_score).toFixed(0) : 0;
+                    
+                    // GitHub Detailed Stats
+                    const gh = s.github_data || {};
+                    document.getElementById('git-repos').innerText = gh.repo_count || 0;
+                    document.getElementById('git-stars').innerText = gh.total_stars || 0;
+                    document.getElementById('git-followers').innerText = gh.followers || 0;
+
+                    // Academic
+                    document.getElementById('modal-cgpa').innerText = s.current_cgpa || 'N/A';
+                    document.getElementById('modal-marks').innerText = `${s.tenth_percent || '-'}% / ${s.twelfth_percent || '-'}%`;
+                    document.getElementById('modal-branch').innerText = s.branch || 'N/A';
+                    document.getElementById('modal-batch').innerText = s.batch_year || 'N/A';
+
+                    // Achievements
+                    const ach = s.achievements || [];
+                    document.getElementById('modal-achievements').innerHTML = ach.length > 0
+                        ? ach.map(a => {
+                            let text = (typeof a === 'object') ? (a.title ? `${a.title}: ${a.description || ''}` : JSON.stringify(a)) : String(a);
+                            return `<div class="achievement-item"><span class="achievement-icon">🏆</span><span>${text}</span></div>`;
+                        }).join('')
+                        : '<div style="color:#444; font-size:0.8rem;">No explicit achievements extracted.</div>';
+
+                    // Internships
+                    const intern = s.internships || [];
+                    document.getElementById('modal-internships').innerHTML = intern.length > 0
+                        ? intern.map(i => `
+                            <div style="border-left:2px solid #00e5ff; padding-left:12px; margin-bottom:15px; position:relative;">
+                                <div style="width:8px; height:8px; background:#00e5ff; border-radius:50%; position:absolute; left:-5px; top:5px;"></div>
+                                <div style="font-weight:700; color:#fff; font-size:0.85rem;">${i.role}</div>
+                                <div style="font-size:0.75rem; color:#00e5ff; margin-bottom:2px;">${i.company}</div>
+                                <div style="font-size:0.75rem; color:#888;">${i.description || ""}</div>
+                            </div>
+                        `).join('')
+                        : '<div style="color:#444; font-size:0.8rem;">No internships listed.</div>';
+
+                    // Detailed Skills
+                    const skills = s.skills_json || [];
+                    document.getElementById('modal-skills-detailed').innerHTML = skills.length > 0
+                        ? skills.slice(0, 16).map(sk => `
+                            <div class="skill-pill-detailed" style="background:rgba(255,255,255,0.02);">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-weight:700; color:#fff; font-size:0.85rem;">${sk.skill}</span>
+                                    <span style="font-size:0.65rem; color:#00e5ff; border:1px solid rgba(0,229,255,0.2); padding:1px 6px; border-radius:10px;">${(sk.confidence_score * 100).toFixed(0)}%</span>
+                                </div>
+                                <div style="display:flex; gap:3px; margin-top:6px;">
+                                    ${sk.sources.map(src => `<span style="font-size:0.55rem; color:#666; background:rgba(0,0,0,0.3); padding:2px 5px; border-radius:3px;">${src.toUpperCase()}</span>`).join('')}
+                                </div>
+                            </div>
+                        `).join('')
+                        : '<p style="color:#444;">No verified skills extracted.</p>';
+
+                    // Charts
+                    renderStudentCharts(s);
+                })
+                .catch(err => {
+                    console.error("Modal Data Fetch Error:", err);
+                });
+        }
+
+        function renderStudentCharts(s) {
+            // Radar Chart
+            const radarCtx = document.getElementById('studentRadarChart').getContext('2d');
+            if (studentRadarChart) studentRadarChart.destroy();
+
+            const bd = s.scores_breakdown || {};
+            const labels = ['ATS Score', 'Git Activity', 'LI Reputation', 'Skill Purity', 'Completeness', 'Domain Fit'];
+            const dataValues = [
+                s.ats_score || 0,
+                s.git_score || 0,
+                s.linkedin_score || 0,
+                bd.skill_confidence || 60,
+                bd.completeness || 70,
+                s.domain_score || 50
+            ];
+
+            studentRadarChart = new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Candidate Competency',
+                        data: dataValues,
+                        backgroundColor: 'rgba(0, 229, 255, 0.2)',
+                        borderColor: '#00e5ff',
+                        pointBackgroundColor: '#00e5ff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255,255,255,0.05)' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            pointLabels: { color: '#888', font: { family: 'Outfit', size: 9 } },
+                            ticks: { display: false, max: 100, min: 0 }
+                        }
+                    },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+
+            // Bar Chart
+            const barCtx = document.getElementById('studentBarChart').getContext('2d');
+            if (studentBarChart) studentBarChart.destroy();
+
+            studentBarChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Resume', 'Git', 'LI', 'Domain'],
+                    datasets: [{
+                        label: 'Score',
+                        data: [s.ats_score, s.git_score, s.linkedin_score, s.domain_score],
+                        backgroundColor: ['#00e5ff', '#7000ff', '#ff007a', '#00ff7f'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#666' } },
+                        y: { ticks: { color: '#ccc' } }
+                    },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function openOriginalResume() {
+            const studentId = currentSelectedStudentId;
+            if (studentId) {
+                window.open(`${API_BASE}/resumes/${studentId}`, '_blank');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('resumeModal').style.display = 'none';
+        }
+
+        async function reprocessFailed() {
+            try {
+                const res = await authFetch(`${API_BASE}/reprocess-failed`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`🚀 ${data.message}`);
+                    updatePipelineStats();
+                } else {
+                    alert(`❌ Failed to start reprocessing: ${data.detail || 'Unknown error'}`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("❌ Could not reach server to start reprocessing.");
+            }
+        }
+
+        // Initialize
+        loadMetadata();
+        updateOverview();
+        updatePipelineStats();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,22 @@
+# Never copy secrets into the image
+.env
+*.env
+
+# Large / regenerated local data
+uploads/
+chroma_db/
+chroma_db_backup/
+outputs/
+*.db
+backups/
+
+# Python caches
+__pycache__/
+*.pyc
+.venv/
+
+# Git / CI
+.git/
+.github/
+.gitignore
+.gitleaks.toml

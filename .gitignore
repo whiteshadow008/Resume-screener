@@ -4,6 +4,20 @@ resume_ner_model/
 # Python cache
 __pycache__/
 *.pyc
+.venv/
 
-# Environment variables
+# Environment variables (never commit secrets)
 .env
+*.env
+
+# Databases & generated data
+*.db
+outputs/
+backups/
+
+# Vector store (regenerated via scripts/rebuild_kb.py)
+chroma_db/
+chroma_db_backup/
+
+# Uploaded resumes (contain PII)
+uploads/

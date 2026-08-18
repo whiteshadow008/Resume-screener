@@ -1,0 +1,70 @@
+version: "3.9"
+
+# TalentAI stack: API + Celery worker + Redis broker + PostgreSQL
+# Secrets come from a local .env file (docker compose reads it automatically).
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: talent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talent_local_dev}
+      POSTGRES_DB: talent_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://talent:${POSTGRES_PASSWORD:-talent_local_dev}@db:5432/talent_db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      APP_ENV: production
+    volumes:
+      - uploads:/app/uploads
+      - chroma:/app/chroma_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: celery -A core.celery_app worker --loglevel=info --concurrency=2
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://talent:${POSTGRES_PASSWORD:-talent_local_dev}@db:5432/talent_db
+      REDIS_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      APP_ENV: production
+    volumes:
+      - uploads:/app/uploads
+      - chroma:/app/chroma_db
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:
+  chroma:

@@ -1,4 +1,56 @@
-flask
-pdfplumber
-transformers
-torch
+# Core Framework
+fastapi>=0.115.0
+uvicorn[standard]
+
+# Database
+sqlalchemy
+psycopg2-binary        # PostgreSQL driver (use pymysql for MySQL)
+alembic                # Database migrations
+
+# Async Queue (Step 2)
+celery[redis]
+redis
+kombu
+
+# LLM & Embeddings
+langchain
+langchain-community
+langchain-groq
+langchain-huggingface
+langchain-core
+sentence-transformers
+
+# Vector DB (Step 8)
+chromadb
+
+# Hybrid Parsing (Step 3)
+spacy                  # pip install spacy && python -m spacy download en_core_web_sm
+PyPDF2
+docx2txt
+python-docx
+
+# Auth (Step 11)
+python-jose[cryptography]
+passlib[bcrypt]
+
+# Data processing
+pandas
+numpy<2.0.0
+scikit-learn
+
+# File handling
+python-multipart
+gdown
+
+# Requests
+requests
+httpx
+
+# Monitoring (Step 14)
+prometheus-client
+
+# Env management
+python-dotenv
+
+# Dev tools (optional)
+# flower                # Celery monitoring UI: celery -A core.celery_app flower

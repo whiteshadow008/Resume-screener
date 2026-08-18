@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | TalentAI</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            background: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .login-card {
+            max-width: 450px;
+            width: 100%;
+            padding: 3.5rem 2.5rem;
+            text-align: center;
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--card-shadow);
+        }
+        .logo-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, var(--accent-color), var(--secondary-accent));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin: 0 auto 1.5rem;
+        }
+        .input-group {
+            text-align: left;
+            margin-bottom: 1.5rem;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .login-btn {
+            width: 100%;
+            margin-top: 1rem;
+        }
+        .error-msg {
+            color: #ef4444;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            display: none;
+            padding: 0.75rem;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        .theme-float {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="theme-float">
+        <button class="theme-toggle-btn" onclick="toggleTheme()">
+            <i data-lucide="sun" id="theme-icon-light"></i>
+            <i data-lucide="moon" id="theme-icon-dark" style="display: none;"></i>
+        </button>
+    </div>
+
+    <div class="login-card animate-in">
+        <div class="logo-icon">
+            <i data-lucide="layers" size="32"></i>
+        </div>
+        <h1 style="margin-bottom: 0.5rem; font-weight: 800;">Welcome Back</h1>
+        <p style="color: var(--text-secondary); margin-bottom: 2.5rem;">Access your professional workspace</p>
+        
+        <div class="input-group">
+            <label>Username</label>
+            <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+        </div>
+        
+        <div class="input-group">
+            <label>Password</label>
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <button class="btn login-btn" onclick="handleLogin()" id="login-button">
+            Sign In to TalentAI
+        </button>
+        <p class="error-msg" id="login-error">Invalid credentials. Please try again.</p>
+        
+        <div style="margin-top: 2.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Don't have an account?</p>
+            <a href="/register" style="color: var(--accent-color); font-weight: 600; text-decoration: none;">Create Organization Account</a>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Theme Toggle Logic
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcons(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+        }
+
+        function updateThemeIcons(theme) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+            if (theme === 'dark') {
+                lightIcon.style.display = 'none';
+                darkIcon.style.display = 'block';
+            } else {
+                lightIcon.style.display = 'block';
+                darkIcon.style.display = 'none';
+            }
+        }
+
+        initTheme();
+
+        async function handleLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const error = document.getElementById('login-error');
+            const btn = document.getElementById('login-button');
+
+            if (!username || !password) return;
+
+            btn.innerText = "Authenticating...";
+            btn.disabled = true;
+            error.style.display = 'none';
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const res = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('access_token', data.access_token);
+                    localStorage.setItem('user_role', data.role);
+                    
+                    if (data.role === 'developer') window.location.href = '/developer';
+                    else if (data.role === 'institution') window.location.href = '/institution';
+                    else window.location.href = '/recruiter';
+                } else {
+                    error.innerText = data.detail || "Login failed";
+                    error.style.display = 'block';
+                }
+            } catch (e) {
+                error.innerText = "Network error. Try again.";
+                error.style.display = 'block';
+            } finally {
+                btn.innerText = "Sign In to TalentAI";
+                btn.disabled = false;
+            }
+        }
+
+        document.onkeydown = (e) => {
+            if (e.key === 'Enter') handleLogin();
+        }
+    </script>
+</body>
+</html>

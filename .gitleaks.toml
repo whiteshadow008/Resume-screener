@@ -1,0 +1,28 @@
+# Gitleaks configuration for TalentAI
+# Used by CI to prevent secrets from being committed.
+
+title = "TalentAI secret scanning"
+
+[[rules]]
+description = "Groq API key"
+id = "groq-api-key"
+regex = '''gsk_[a-zA-Z0-9]{20,}'''
+secret-group = 0
+
+[[rules]]
+description = "Generic GitHub / OpenAI / AWS-style token"
+id = "generic-high-entropy"
+regex = '''(?i)(ghp_|gho_|sk-[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16})'''
+secret-group = 0
+
+[allowlist]
+description = "Development placeholders (not real secrets)"
+regexes = [
+  '''CHANGE_ME_IN_PRODUCTION_USE_RANDOM_64_CHARS''',
+  '''your_github_personal_access_token''',
+  '''dev-insecure-secret-do-not-use-in-prod''',
+]
+paths = [
+  '''\.env\.example$''',
+  '''\.gitleaks\.toml$''',
+]

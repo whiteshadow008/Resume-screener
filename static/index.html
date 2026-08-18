@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentAI | Enterprise Entrance</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .portal-choice {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 4rem auto;
+            padding: 0 2rem;
+        }
+
+        .choice-card {
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .choice-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent-color);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .portal-icon-wrapper {
+            width: 80px;
+            height: 80px;
+            background: var(--hover-bg);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-color);
+            transition: all 0.3s;
+        }
+
+        .choice-card:hover .portal-icon-wrapper {
+            background: var(--accent-color);
+            color: white;
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .tagline {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .hero-section {
+            text-align: center;
+            padding: 6rem 2rem 2rem;
+        }
+
+        .hero-section h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-color), var(--secondary-accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .theme-float {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="theme-float">
+        <button class="theme-toggle-btn" onclick="toggleTheme()">
+            <i data-lucide="sun" id="theme-icon-light"></i>
+            <i data-lucide="moon" id="theme-icon-dark" style="display: none;"></i>
+        </button>
+    </div>
+
+    <div class="hero-section">
+        <h1>TalentAI Intelligence</h1>
+        <p style="color: var(--text-secondary); font-size: 1.25rem; max-width: 600px; margin: 0 auto;">
+            The enterprise-grade talent acquisition and institution analytics platform powered by advanced AI.
+        </p>
+    </div>
+
+    <div class="portal-choice">
+        <div class="choice-card" onclick="window.location.href='/institution'">
+            <div class="portal-icon-wrapper">
+                <i data-lucide="landmark" size="40"></i>
+            </div>
+            <h2>Institution Workspace</h2>
+            <p class="tagline">Manage the ingestion pipeline, analyze student demographics, and track ATS scores across your institution.</p>
+            <button class="btn btn-outline" style="width: 100%; margin-top: auto;">Enter Workspace</button>
+        </div>
+
+        <div class="choice-card" onclick="window.location.href='/recruiter'">
+            <div class="portal-icon-wrapper">
+                <i data-lucide="search" size="40"></i>
+            </div>
+            <h2>Recruiter Portal</h2>
+            <p class="tagline">Search talent using natural language, match candidates to job descriptions, and manage your hiring pipeline.</p>
+            <button class="btn btn-outline" style="width: 100%; margin-top: auto;">Enter Portal</button>
+        </div>
+
+        <div class="choice-card" onclick="window.location.href='/developer'">
+            <div class="portal-icon-wrapper">
+                <i data-lucide="settings" size="40"></i>
+            </div>
+            <h2>System Admin</h2>
+            <p class="tagline">Maintain the core database, audit processing logs, and configure global system parameters.</p>
+            <button class="btn btn-outline" style="width: 100%; margin-top: auto;">Manage System</button>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 4rem; padding-bottom: 4rem;">
+        <button class="btn btn-outline" onclick="window.location.href='/monitoring'">
+            <i data-lucide="activity"></i> Pipeline Monitoring Dashboard
+        </button>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Theme Toggle Logic
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcons(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcons(newTheme);
+        }
+
+        function updateThemeIcons(theme) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+            if (theme === 'dark') {
+                lightIcon.style.display = 'none';
+                darkIcon.style.display = 'block';
+            } else {
+                lightIcon.style.display = 'block';
+                darkIcon.style.display = 'none';
+            }
+        }
+
+        initTheme();
+    </script>
+</body>
+
+</html>
