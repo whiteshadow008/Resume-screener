@@ -564,11 +564,22 @@
                 <div class="glass-section" style="margin-top:1.5rem;">
                     <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
                         <h2>Recent Talent Additions</h2>
-                        <div style="display:flex; gap:0.5rem;">
-                            <select id="filter-batch" onchange="updateOverview()" style="padding:0.5rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:#fff; font-size:0.8rem; cursor:pointer;">
+                        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                            <div style="position:relative; display:flex; align-items:center; gap:0.4rem;">
+                                <input id="student-search" type="text" placeholder="Search by name or email..."
+                                    oninput="debouncedSearch()"
+                                    style="padding:0.5rem 0.8rem; min-width:220px; background:var(--hover-bg); border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); font-size:0.8rem; margin-bottom:0;">
+                                <button class="btn btn-sm" onclick="updateOverview()" title="Search" style="padding:0.5rem 0.7rem; margin:0;">
+                                    <i data-lucide="search" style="width:14px;height:14px;"></i>
+                                </button>
+                                <button class="btn btn-outline btn-sm" onclick="clearStudentSearch()" title="Clear" style="padding:0.5rem 0.7rem; margin:0;">
+                                    <i data-lucide="x" style="width:14px;height:14px;"></i>
+                                </button>
+                            </div>
+                            <select id="filter-batch" onchange="updateOverview()" style="padding:0.5rem; background:var(--hover-bg); border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); font-size:0.8rem; cursor:pointer;">
                                 <option value="">All Batches</option>
                             </select>
-                            <select id="filter-branch" onchange="updateOverview()" style="padding:0.5rem; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:#fff; font-size:0.8rem; cursor:pointer;">
+                            <select id="filter-branch" onchange="updateOverview()" style="padding:0.5rem; background:var(--hover-bg); border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); font-size:0.8rem; cursor:pointer;">
                                 <option value="">All Branches</option>
                             </select>
                         </div>
@@ -1087,14 +1098,28 @@
         // -----------------------------------------------------------------------
         // Student overview table
         // -----------------------------------------------------------------------
+        let _searchTimer = null;
+        function debouncedSearch() {
+            clearTimeout(_searchTimer);
+            _searchTimer = setTimeout(updateOverview, 350);
+        }
+
+        function clearStudentSearch() {
+            const el = document.getElementById('student-search');
+            if (el) { el.value = ''; }
+            updateOverview();
+        }
+
         async function updateOverview() {
             try {
                 const batch = document.getElementById('filter-batch')?.value;
                 const branch = document.getElementById('filter-branch')?.value;
-                
-                let studentsUrl = `${API_BASE}/students?`;
+                const search = document.getElementById('student-search')?.value?.trim();
+
+                let studentsUrl = `${API_BASE}/students?sort=recent&`;
                 if (batch) studentsUrl += `batch_year=${batch}&`;
                 if (branch) studentsUrl += `branch=${encodeURIComponent(branch)}&`;
+                if (search) studentsUrl += `search=${encodeURIComponent(search)}&`;
 
                 const [studRes, analyticsRes] = await Promise.all([
                     authFetch(studentsUrl),
@@ -1113,7 +1138,7 @@
 
                 const tbody = document.querySelector('#recent-students-table tbody');
                 tbody.innerHTML = '';
-                students.slice(0, 20).forEach(s => {
+                students.slice(0, 50).forEach(s => {
                     const skills = (s.skills_json || []).slice(0, 3)
                         .map(sk => `<span class="skill-badge">${sk.skill || sk.name}</span>`)
                         .join('');

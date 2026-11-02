@@ -13,8 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Python deps first (better layer caching)
+# Default PyPI torch pulls huge CUDA/nvidia packages; CPU-only wheels are enough for screening
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN pip install --no-cache-dir --timeout 600 --retries 10 torch==2.5.1 \
+        --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir --timeout 600 --retries 10 -r requirements.txt \
     && python -m spacy download en_core_web_sm
 
 # App code

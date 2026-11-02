@@ -384,12 +384,14 @@ async def reprocess_failed(
 
 @app.get("/students", tags=["students"])
 def get_students(
-    skill: str = None, 
-    min_score: float = None, 
+    skill: str = None,
+    min_score: float = None,
     has_internship: bool = None,
     branch: str = None,
     batch_year: int = None,
     max_backlogs: int = None,
+    search: str = None,
+    sort: str = "recent",  # "recent" (last processed first) | "score"
     db: Session = Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
@@ -407,8 +409,17 @@ def get_students(
         query = query.filter(Student.active_backlogs <= max_backlogs)
     if has_internship:
         query = query.join(Internship).distinct()
+    if search:
+        like = f"%{search.strip()}%"
+        query = query.filter(
+            (Student.name.ilike(like)) | (Student.email.ilike(like))
+        )
 
-    students = query.order_by(Student.ats_score.desc()).all()
+    if sort == "score":
+        students = query.order_by(Student.ats_score.desc()).all()
+    else:
+        # Most recently added/completed first
+        students = query.order_by(Student.created_at.desc(), Student.id.desc()).all()
 
     if skill:
         skill_lower = skill.lower()
@@ -1275,10 +1286,13 @@ def health():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(
-        "main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=os.environ.get("DEV_MODE", "false").lower() == "true",
-        workers=int(os.environ.get("UVICORN_WORKERS", 1)),
-    )
+    workers = int(os.environ.get("UVICORN_WORKERS", 1))
+    if os.environ.get("DEV_MODE", "false").lower() == "true":
+        # Dev reload must run in-process (reload + workers are mutually exclusive)
+        uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    elif workers > 1:
+        # Multi-worker mode: each worker re-loads all ML models (~2GB each)
+        uvicorn.run("main:app", host="0.0.0.0", port=8000, workers=workers)
+    else:
+        # Single-process mode: models load once here, no child processes to die
+        uvicorn.run(app, host="0.0.0.0", port=8000)

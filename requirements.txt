@@ -16,8 +16,10 @@ kombu
 langchain
 langchain-community
 langchain-groq
+langchain-ollama
 langchain-huggingface
 langchain-core
+langchain-chroma
 sentence-transformers
 
 # Vector DB (Step 8)

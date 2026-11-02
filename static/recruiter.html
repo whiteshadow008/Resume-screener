@@ -303,7 +303,7 @@
             const batch = document.getElementById('filter-batch')?.value;
             const backlogs = document.getElementById('filter-backlogs')?.value;
 
-            let url = `${API_BASE}/students?`;
+            let url = `${API_BASE}/students?sort=score&`;
             if (skill) url += `skill=${encodeURIComponent(skill)}&`;
             if (branch) url += `branch=${encodeURIComponent(branch)}&`;
             if (batch) url += `batch_year=${batch}&`;
